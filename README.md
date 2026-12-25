@@ -36,13 +36,13 @@ Push a version tag such as `v0.1.0`. The release workflow builds archives for Li
 
 ## Installation
 
-Install the latest release on Linux or macOS with curl. The installer places ap in $HOME/.local/bin and adds that directory to an existing shell profile:
+Install the current v0.0.1 pre-release on Linux or macOS with curl. The installer places ap in $HOME/.local/bin and adds that directory to an existing shell profile:
 
 ```text
 curl -fsSL https://raw.githubusercontent.com/abdelhakim-sahifa/ap/main/install.sh | sh
 ```
 
-Install the latest release on Windows with PowerShell irm. The installer places ap.exe in %LOCALAPPDATA%\AssetPrompt\bin and adds that directory to the user PATH:
+Install the current v0.0.1 pre-release on Windows with PowerShell irm. The installer places ap.exe in %LOCALAPPDATA%\AssetPrompt\bin and adds that directory to the user PATH:
 
 ```powershell
 irm https://raw.githubusercontent.com/abdelhakim-sahifa/ap/main/install.ps1 | iex
