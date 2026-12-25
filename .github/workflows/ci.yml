@@ -16,4 +16,6 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - run: cargo fmt --check
       - run: cargo test
+      - name: Run end-to-end tests
+        run: cargo test --test e2e
       - run: cargo clippy -- -D warnings

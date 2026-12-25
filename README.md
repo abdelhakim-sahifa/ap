@@ -27,12 +27,15 @@ The CLI commands are documented in docs/index.html.
 ~~~text
 cargo fmt --check
 cargo test
+cargo test --test e2e
 cargo clippy -- -D warnings
 ~~~
 
 ## Releases
 
-Push a version tag such as `v0.1.0`. The release workflow builds archives for Linux, macOS, and Windows, then publishes them to a GitHub Release with generated notes.
+End-to-end tests (`cargo test --test e2e`) must pass 100% on Linux, macOS, and Windows for the exact `main` commit before any release tag is created or pushed. If they fail, the release is deferred to the next week while the failure is tracked and fixed.
+
+Push a version tag such as `v0.1.0`. The release workflow verifies the end-to-end suite, builds archives for Linux, macOS, and Windows, then publishes them to a GitHub Release with generated notes.
 
 ## Installation
 

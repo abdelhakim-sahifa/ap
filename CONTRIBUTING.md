@@ -10,6 +10,10 @@ Install the stable Rust toolchain, then run:
 cargo test
 ```
 
+`cargo test` runs unit tests, command integration tests, and the end-to-end
+workflow suite in `tests/e2e.rs` (init → specs → source → collect → check →
+status/list → overwrite recovery and ambiguous-match failure).
+
 No network or external asset provider is required at runtime. Test fixtures should be small and generated locally where practical.
 
 ## Before submitting a change
@@ -19,6 +23,7 @@ Run the complete validation suite:
 ```text
 cargo fmt --check
 cargo test
+cargo test --test e2e
 cargo clippy -- -D warnings
 ```
 
@@ -40,4 +45,13 @@ Describe the user-visible behavior, safety implications, and tests run. Keep cha
 
 ## Releases
 
-Releases are created by pushing a version tag such as `v0.1.0`. The release workflow builds archives for Linux, macOS, and Windows and publishes them to GitHub Releases.
+End-to-end testing is a hard release gate: `cargo test --test e2e` must pass
+100% on Linux, macOS, and Windows for the exact `main` commit before a version
+tag is created or pushed. The release workflow also runs the end-to-end suite
+before building or publishing; a failing E2E job blocks publication.
+
+If end-to-end tests fail before a scheduled release, the release is cancelled
+and deferred to the next week while a release-blocker `bug` issue is created or
+updated and fixed. Releases are created by pushing a version tag such as
+`v0.1.0`. The release workflow builds archives for Linux, macOS, and Windows
+and publishes them to GitHub Releases.
