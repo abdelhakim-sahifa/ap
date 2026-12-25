@@ -1,7 +1,7 @@
 $ErrorActionPreference = "Stop"
 
 $repository = "abdelhakim-sahifa/ap"
-$version = if ($env:AP_VERSION) { $env:AP_VERSION } else { "v0.0.1" }
+$version = if ($env:AP_VERSION) { $env:AP_VERSION } else { "latest" }
 $installDirectory = if ($env:AP_INSTALL_DIR) {
     $env:AP_INSTALL_DIR
 } else {
@@ -13,7 +13,11 @@ if (-not [Environment]::Is64BitOperatingSystem) {
 }
 
 $assetName = "assetprompt-x86_64-pc-windows-msvc.zip"
-$downloadUrl = "https://github.com/$repository/releases/download/$version/$assetName"
+$downloadUrl = if ($version -eq "latest") {
+    "https://github.com/$repository/releases/latest/download/$assetName"
+} else {
+    "https://github.com/$repository/releases/download/$version/$assetName"
+}
 
 $temporaryDirectory = Join-Path ([IO.Path]::GetTempPath()) ("assetprompt-" + [guid]::NewGuid())
 New-Item -ItemType Directory -Force -Path $temporaryDirectory | Out-Null

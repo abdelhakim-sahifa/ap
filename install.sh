@@ -2,7 +2,7 @@
 set -eu
 
 repository="abdelhakim-sahifa/ap"
-version="${AP_VERSION:-v0.0.1}"
+version="${AP_VERSION:-latest}"
 install_dir="${AP_INSTALL_DIR:-$HOME/.local/bin}"
 os="$(uname -s)"
 architecture="$(uname -m)"
@@ -21,7 +21,11 @@ case "$os" in
     ;;
 esac
 
-download_url="https://github.com/$repository/releases/download/$version/assetprompt-$target.tar.gz"
+if [ "$version" = "latest" ]; then
+  download_url="https://github.com/$repository/releases/latest/download/assetprompt-$target.tar.gz"
+else
+  download_url="https://github.com/$repository/releases/download/$version/assetprompt-$target.tar.gz"
+fi
 
 temporary_dir="$(mktemp -d)"
 trap 'rm -rf "$temporary_dir"' EXIT HUP INT TERM
