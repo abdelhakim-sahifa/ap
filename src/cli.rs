@@ -68,6 +68,8 @@ pub struct AddArgs {
     pub in_dir: Option<PathBuf>,
     #[arg(short = 'p', long = "absolute-dir", conflicts_with = "in_dir")]
     pub absolute_dir: Option<PathBuf>,
+    #[arg(long)]
+    pub yes: bool,
 }
 
 #[derive(Debug, Args)]

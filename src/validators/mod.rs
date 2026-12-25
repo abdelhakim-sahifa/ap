@@ -111,7 +111,7 @@ fn validate_image(path: &Path, spec: &Spec) -> ValidationReport {
     }
     let mut report = ValidationReport::valid();
     if let Some(expected_format) = validation_string(spec, "format") {
-        if expected_format != extension {
+        if expected_format != "none" && expected_format != "exact" && expected_format != extension {
             report
                 .errors
                 .push(format!("format is {extension}, expected {expected_format}"));
@@ -171,10 +171,16 @@ fn validate_svg(path: &Path, spec: &Spec) -> ValidationReport {
         return ValidationReport::error("SVG root element must be <svg>");
     }
     let mut report = ValidationReport::valid();
-    if requirement_bool(spec, "viewbox") && root.attribute("viewBox").is_none() {
-        report
-            .errors
-            .push("SVG is missing the required viewBox attribute".to_owned());
+    if let Some(expected) = requirement_string(spec, "viewbox") {
+        match root.attribute("viewBox") {
+            Some(actual) if actual == expected => {}
+            Some(actual) => report
+                .errors
+                .push(format!("SVG viewBox is {actual}, expected {expected}")),
+            None => report
+                .errors
+                .push("SVG is missing the required viewBox attribute".to_owned()),
+        }
     }
     if let Some(max_size) = requirement_u64(spec, "max_size_kb") {
         let size_kb = fs::metadata(path).map_or(0, |metadata| metadata.len().div_ceil(1024));
@@ -267,14 +273,66 @@ fn validate_pdf(path: &Path, spec: &Spec) -> ValidationReport {
     report
 }
 
-fn validate_json(path: &Path, _spec: &Spec) -> ValidationReport {
+fn validate_json(path: &Path, spec: &Spec) -> ValidationReport {
     match fs::read_to_string(path) {
         Ok(text) => match serde_json::from_str::<serde_json::Value>(&text) {
-            Ok(_) => ValidationReport::valid(),
+            Ok(value) => validate_json_value(value, spec),
             Err(error) => ValidationReport::error(format!("JSON is invalid: {error}")),
         },
         Err(error) => ValidationReport::error(format!("JSON is not valid UTF-8: {error}")),
     }
+}
+
+fn validate_json_value(value: serde_json::Value, spec: &Spec) -> ValidationReport {
+    let Some(schema) = spec
+        .frontmatter
+        .requirements
+        .as_ref()
+        .and_then(|value| value.get("schema"))
+    else {
+        return ValidationReport::valid();
+    };
+    let Some(schema_path) = schema.as_str() else {
+        return ValidationReport::valid();
+    };
+    let schema_text = match fs::read_to_string(schema_path) {
+        Ok(text) => text,
+        Err(error) => {
+            return ValidationReport::error(format!("JSON schema could not be read: {error}"))
+        }
+    };
+    let schema: serde_json::Value = match serde_json::from_str(&schema_text) {
+        Ok(schema) => schema,
+        Err(error) => return ValidationReport::error(format!("JSON schema is invalid: {error}")),
+    };
+    let mut report = ValidationReport::valid();
+    if let Some(expected) = schema.get("type").and_then(serde_json::Value::as_str) {
+        let actual = match &value {
+            serde_json::Value::Null => "null",
+            serde_json::Value::Bool(_) => "boolean",
+            serde_json::Value::Number(_) => "number",
+            serde_json::Value::String(_) => "string",
+            serde_json::Value::Array(_) => "array",
+            serde_json::Value::Object(_) => "object",
+        };
+        if actual != expected {
+            report
+                .errors
+                .push(format!("JSON value is {actual}, expected {expected}"));
+        }
+    }
+    if let Some(required) = schema.get("required").and_then(serde_json::Value::as_array) {
+        if let Some(object) = value.as_object() {
+            for key in required.iter().filter_map(serde_json::Value::as_str) {
+                if !object.contains_key(key) {
+                    report
+                        .errors
+                        .push(format!("JSON object is missing required field `{key}`"));
+                }
+            }
+        }
+    }
+    report
 }
 
 fn validate_text(path: &Path, spec: &Spec) -> ValidationReport {
@@ -318,21 +376,20 @@ fn requirement_u64(spec: &Spec, key: &str) -> Option<u64> {
     value.as_u64()
 }
 
-fn requirement_bool(spec: &Spec, key: &str) -> bool {
-    spec.frontmatter
-        .requirements
-        .as_ref()
-        .and_then(|value| value.get(key))
-        .and_then(serde_yaml::Value::as_bool)
-        .unwrap_or(false)
-}
-
 fn requirement_bool_value(spec: &Spec, key: &str) -> Option<bool> {
     spec.frontmatter
         .requirements
         .as_ref()
         .and_then(|value| value.get(key))
         .and_then(serde_yaml::Value::as_bool)
+}
+
+fn requirement_string<'a>(spec: &'a Spec, key: &str) -> Option<&'a str> {
+    spec.frontmatter
+        .requirements
+        .as_ref()
+        .and_then(|value| value.get(key))
+        .and_then(serde_yaml::Value::as_str)
 }
 
 fn requirement_f64(spec: &Spec, key: &str) -> Option<f64> {

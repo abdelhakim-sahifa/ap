@@ -50,6 +50,7 @@ pub fn show(args: &AssetArgs) -> Result<()> {
 
 pub fn status() -> Result<()> {
     let project = discover_project()?;
+    let _config = load_config(&project)?;
     let records = registry::load(&project)?;
     let mut pending = 0;
     let mut collected = 0;
@@ -134,7 +135,7 @@ fn filtered_records(
         .filter(|record| {
             args.extension
                 .as_ref()
-                .is_none_or(|value| value == &record.extension)
+                .is_none_or(|value| value.eq_ignore_ascii_case(&record.extension))
         })
         .filter(|record| status_matches(record.status, args))
         .collect())

@@ -43,6 +43,10 @@ pub struct Spec {
 
 impl Spec {
     pub fn from_text(text: &str) -> Result<Self> {
+        // Specs are commonly edited on Windows. Normalize line endings before
+        // looking for the frontmatter delimiters so CRLF remains valid UTF-8
+        // text rather than becoming a parser-specific format error.
+        let text = text.replace("\r\n", "\n").replace('\r', "\n");
         let remainder = text.strip_prefix("---\n").ok_or_else(|| {
             anyhow::anyhow!("spec must start with YAML frontmatter delimiter `---`")
         })?;
@@ -85,8 +89,8 @@ impl Spec {
                 tags: Vec::new(),
                 extends: None,
                 variant: None,
-                requirements: None,
-                validation: None,
+                requirements: template_requirements(extension),
+                validation: template_validation(extension),
             },
             body: body.to_owned(),
         }
@@ -95,6 +99,28 @@ impl Spec {
     pub fn render(&self) -> String {
         let yaml = serde_yaml::to_string(&self.frontmatter).unwrap_or_default();
         format!("---\n{yaml}---\n\n{}", self.body)
+    }
+}
+
+fn template_requirements(extension: &str) -> Option<Value> {
+    let yaml = match extension {
+        "png" | "jpg" | "jpeg" | "webp" => "width: null\nheight: null\ntransparency: null\n",
+        "svg" => "viewbox: null\nmax_size_kb: null\n",
+        "mp3" | "wav" => "duration_seconds: null\nsample_rate: null\nchannels: null\n",
+        "pdf" => "pages:\n  min: null\n  max: null\n",
+        "json" => "schema: null\n",
+        "txt" => "max_size_kb: null\n",
+        _ => return None,
+    };
+    serde_yaml::from_str(yaml).ok()
+}
+
+fn template_validation(extension: &str) -> Option<Value> {
+    match extension {
+        "png" | "jpg" | "jpeg" | "webp" => {
+            serde_yaml::from_str("dimensions: exact\nformat: exact\n").ok()
+        }
+        _ => None,
     }
 }
 
@@ -122,13 +148,23 @@ fn validate_schema(frontmatter: &SpecFrontmatter) -> Result<()> {
             } else {
                 "duration_seconds"
             };
-            if let Some(value) = requirements.get(nested) {
+            if let Some(value) = requirements.get(nested).filter(|value| !value.is_null()) {
                 validate_keys(value, &["min", "max"], nested)?;
             }
         }
     }
     if let Some(validation) = &frontmatter.validation {
         validate_keys(validation, &["dimensions", "format"], "validation")?;
+        if let Some(value) = validation.get("dimensions").and_then(Value::as_str) {
+            if !matches!(value, "exact" | "min" | "none") {
+                anyhow::bail!("validation.dimensions must be exact, min, or none")
+            }
+        }
+        if let Some(value) = validation.get("format").and_then(Value::as_str) {
+            if value != "exact" && value != "none" && value != extension {
+                anyhow::bail!("validation.format must be exact, none, or `{extension}`")
+            }
+        }
     }
     Ok(())
 }

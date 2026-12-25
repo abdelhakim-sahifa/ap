@@ -36,21 +36,21 @@ pub struct AssetRecord {
 
 pub fn load(project: &Project) -> Result<Vec<AssetRecord>> {
     let mut paths = Vec::new();
-    collect_specs(&project.root().join("assets"), &mut paths)?;
+    collect_specs(&project.ap_dir().join("assets"), &mut paths)?;
     paths.sort();
     let manifest = Manifest::load(&project.ap_dir().join("manifest.yaml"))?;
     paths
         .into_iter()
         .map(|path| {
             let spec = Spec::from_file(&path)?;
-            let extension = path
-                .file_name()
-                .and_then(|value| value.to_str())
-                .and_then(|value| value.strip_prefix("prompt."))
-                .and_then(|value| value.strip_suffix(".ap"))
-                .unwrap_or("unknown")
-                .to_owned();
-            let status = status_for(&spec, &manifest);
+            let extension = spec
+                .frontmatter
+                .output
+                .filename
+                .rsplit_once('.')
+                .map_or("unknown", |(_, value)| value)
+                .to_ascii_lowercase();
+            let status = status_for(project, &spec, &manifest);
             Ok(AssetRecord {
                 spec,
                 spec_path: path,
@@ -83,9 +83,12 @@ fn collect_specs(directory: &Path, paths: &mut Vec<PathBuf>) -> Result<()> {
     Ok(())
 }
 
-fn status_for(spec: &Spec, manifest: &Manifest) -> Status {
-    let output =
-        Path::new(&spec.frontmatter.output.directory).join(&spec.frontmatter.output.filename);
+fn status_for(project: &Project, spec: &Spec, manifest: &Manifest) -> Status {
+    let output = manifest
+        .assets
+        .get(&spec.frontmatter.id)
+        .map(|entry| entry.output_path.clone())
+        .unwrap_or_else(|| output_path(project, spec));
     if !output.is_file() {
         return Status::Pending;
     }
@@ -93,10 +96,33 @@ fn status_for(spec: &Spec, manifest: &Manifest) -> Status {
         return Status::Changed;
     };
     match sha256_file(&output) {
-        Ok(checksum) if checksum == entry.sha256 => Status::Collected,
+        Ok(checksum) if checksum == entry.sha256 => {
+            match crate::validators::validate_path(&spec_extension(spec), &output, spec) {
+                Ok(report) if report.errors.is_empty() => Status::Collected,
+                Ok(_) | Err(_) => Status::Invalid,
+            }
+        }
         Ok(_) => Status::Changed,
         Err(_) => Status::Invalid,
     }
+}
+
+fn spec_extension(spec: &Spec) -> String {
+    spec.frontmatter
+        .output
+        .filename
+        .rsplit_once('.')
+        .map_or_else(String::new, |(_, value)| value.to_ascii_lowercase())
+}
+
+pub fn output_path(project: &Project, spec: &Spec) -> PathBuf {
+    let directory = Path::new(&spec.frontmatter.output.directory);
+    let directory = if directory.is_absolute() {
+        directory.to_path_buf()
+    } else {
+        project.root().join(directory)
+    };
+    directory.join(&spec.frontmatter.output.filename)
 }
 
 pub fn find<'a>(records: &'a [AssetRecord], filename: &str) -> Option<&'a AssetRecord> {

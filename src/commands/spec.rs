@@ -7,6 +7,7 @@ use crate::cli::{AddArgs, SpecArgs};
 use crate::core::config::Config;
 use crate::core::paths::project_relative;
 use crate::core::project::Project;
+use crate::core::registry;
 use crate::core::spec::{self, Spec};
 
 pub fn new(args: &SpecArgs) -> Result<()> {
@@ -21,7 +22,12 @@ pub fn new(args: &SpecArgs) -> Result<()> {
         args.in_dir.as_deref(),
         args.absolute_dir.as_deref(),
     )?;
-    write_spec(&directory, &extension, &filename, false)
+    let spec_directory = project
+        .ap_dir()
+        .join("assets")
+        .join(&extension)
+        .join(stem(&filename));
+    write_spec(&spec_directory, &directory, &extension, &filename, false)
 }
 
 pub fn add(args: &AddArgs) -> Result<()> {
@@ -33,8 +39,25 @@ pub fn add(args: &AddArgs) -> Result<()> {
         args.in_dir.as_deref(),
         args.absolute_dir.as_deref(),
     )?;
+    let spec_directory = project
+        .ap_dir()
+        .join("assets")
+        .join(&extension)
+        .join(stem(&filename));
+    let records = registry::load(&project)?;
+    if let Some(record) = registry::find(&records, &filename) {
+        if !args.yes {
+            anyhow::bail!("asset is already registered; pass --yes to update its destination")
+        }
+        let mut spec = record.spec.clone();
+        spec.frontmatter.output.directory = directory;
+        fs::write(&record.spec_path, spec.render())
+            .with_context(|| format!("could not update {}", record.spec_path.display()))?;
+        println!("updated {}", record.spec_path.display());
+        return Ok(());
+    }
     let _ = config;
-    write_spec(&directory, &extension, &filename, true)
+    write_spec(&spec_directory, &directory, &extension, &filename, true)
 }
 
 fn discover_project() -> Result<Project> {
@@ -56,17 +79,24 @@ fn resolve_destination(
     project: &Project,
     config: &Config,
     extension: &str,
-    filename: &str,
+    _filename: &str,
     in_dir: Option<&Path>,
     absolute_dir: Option<&Path>,
 ) -> Result<PathBuf> {
     if in_dir.is_some() || absolute_dir.is_some() {
         return resolve_explicit_destination(project, in_dir, absolute_dir);
     }
+    let group = config.groups.iter().find_map(|(name, extensions)| {
+        extensions
+            .iter()
+            .any(|value| value.eq_ignore_ascii_case(extension))
+            .then_some(name)
+    });
     let subfolder = config
         .destinations
         .map
         .get(extension)
+        .or_else(|| group.and_then(|name| config.destinations.map.get(name)))
         .cloned()
         .unwrap_or_else(|| extension.to_owned());
     let directory = if subfolder == "none" {
@@ -77,7 +107,7 @@ fn resolve_destination(
             .join(&config.destinations.root)
             .join(subfolder)
     };
-    Ok(directory.join(stem(filename)))
+    Ok(directory)
 }
 
 fn resolve_explicit_destination(
@@ -95,10 +125,20 @@ fn resolve_explicit_destination(
     project_relative(project.root(), path)
 }
 
-fn write_spec(directory: &Path, extension: &str, filename: &str, is_add: bool) -> Result<()> {
-    fs::create_dir_all(directory)
-        .with_context(|| format!("could not create destination {}", directory.display()))?;
-    let spec_path = directory.join(format!("prompt.{extension}.ap"));
+fn write_spec(
+    spec_directory: &Path,
+    output_directory: &Path,
+    extension: &str,
+    filename: &str,
+    is_add: bool,
+) -> Result<()> {
+    fs::create_dir_all(spec_directory).with_context(|| {
+        format!(
+            "could not create spec directory {}",
+            spec_directory.display()
+        )
+    })?;
+    let spec_path = spec_directory.join(format!("prompt.{extension}.ap"));
     if spec_path.exists() {
         if is_add {
             anyhow::bail!(
@@ -108,7 +148,7 @@ fn write_spec(directory: &Path, extension: &str, filename: &str, is_add: bool) -
         }
         anyhow::bail!("spec already exists: {}", spec_path.display())
     }
-    let spec = Spec::template(extension, filename, directory);
+    let spec = Spec::template(extension, filename, output_directory);
     fs::write(&spec_path, spec.render())
         .with_context(|| format!("could not write {}", spec_path.display()))?;
     println!("created {}", spec_path.display());

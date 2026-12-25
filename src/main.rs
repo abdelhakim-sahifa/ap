@@ -26,6 +26,23 @@ fn main() {
 
     if let Err(error) = result {
         eprintln!("error: {error:#}");
-        std::process::exit(1);
+        let message = format!("{error:#}");
+        let usage_or_config = [
+            "no AssetPrompt project found",
+            "invalid .ap/config.yaml",
+            "could not parse .ap/config.yaml",
+            "filename must",
+            "destination escapes",
+            "-p requires",
+            "unknown group",
+            "ambiguous match",
+        ];
+        std::process::exit(
+            if usage_or_config.iter().any(|value| message.contains(value)) {
+                2
+            } else {
+                1
+            },
+        );
     }
 }

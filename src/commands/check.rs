@@ -1,6 +1,5 @@
 use std::collections::HashMap;
 use std::fs;
-use std::path::Path;
 
 use anyhow::{Context, Result};
 
@@ -26,7 +25,7 @@ pub fn run() -> Result<()> {
                 record.spec_path.display()
             ));
         }
-        let output = output_path(&project, record);
+        let output = registry::output_path(&project, &record.spec);
         if let Some(previous) = outputs.insert(output.clone(), &record.spec_path) {
             errors.push(format!(
                 "duplicate output {} in {} and {}",
@@ -36,11 +35,7 @@ pub fn run() -> Result<()> {
             ));
         }
         if !output.is_file() {
-            errors.push(format!(
-                "{}: output file does not exist: {}",
-                record.spec_path.display(),
-                output.display()
-            ));
+            // A spec without a generated output is a normal pending state.
             continue;
         }
         match validators::validate_path(&record.extension, &output, &record.spec) {
@@ -79,14 +74,4 @@ fn load_config(project: &Project) -> Result<Config> {
     let config: Config = serde_yaml::from_str(&text).context("could not parse .ap/config.yaml")?;
     config.validate().context("invalid .ap/config.yaml")?;
     Ok(config)
-}
-
-fn output_path(project: &Project, record: &registry::AssetRecord) -> std::path::PathBuf {
-    let directory = Path::new(&record.spec.frontmatter.output.directory);
-    let directory = if directory.is_absolute() {
-        directory.to_path_buf()
-    } else {
-        project.root().join(directory)
-    };
-    directory.join(&record.spec.frontmatter.output.filename)
 }

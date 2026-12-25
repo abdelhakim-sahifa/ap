@@ -9,6 +9,7 @@ use super::config::Config;
 use super::manifest::{sha256_file, Manifest, ManifestEntry};
 use super::project::Project;
 use super::registry::{self, AssetRecord};
+use crate::validators;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum OverwritePolicy {
@@ -49,11 +50,12 @@ pub fn collect(
     }
     let records = registry::load(project)?;
     let files = scan(source, config.collection.recursive)?;
-    let plan = make_plan(project, &records, &files)?;
+    let plan = make_plan(project, config, &records, &files)?;
     let conflicts = plan
         .iter()
         .filter(|item| item.destination.is_file())
         .collect::<Vec<_>>();
+    preview(&plan, &files, &conflicts);
     if !conflicts.is_empty() {
         if policy == OverwritePolicy::False {
             anyhow::bail!(
@@ -67,7 +69,6 @@ pub fn collect(
             )
         }
     }
-    preview(&plan, &files);
     if dry_run {
         return Ok(());
     }
@@ -114,45 +115,76 @@ fn is_partial(path: &Path) -> bool {
 
 fn make_plan(
     project: &Project,
+    config: &Config,
     records: &[AssetRecord],
     files: &[PathBuf],
 ) -> Result<Vec<PlannedImport>> {
     let mut matched = Vec::new();
     let mut used = HashMap::<String, PathBuf>::new();
     for record in records {
-        let exact = files
-            .iter()
-            .filter(|path| file_name(path) == record.spec.frontmatter.output.filename)
-            .cloned()
-            .collect::<Vec<_>>();
-        let aliases = files
-            .iter()
-            .filter(|path| {
-                record
-                    .spec
-                    .frontmatter
-                    .asset
-                    .aliases
-                    .iter()
-                    .any(|alias| file_name(path) == *alias)
-            })
-            .cloned()
-            .collect::<Vec<_>>();
+        let exact = if config.matching.exact_filename {
+            files
+                .iter()
+                .filter(|path| file_name(path) == record.spec.frontmatter.output.filename)
+                .cloned()
+                .collect::<Vec<_>>()
+        } else {
+            Vec::new()
+        };
+        let aliases = if config.matching.aliases {
+            files
+                .iter()
+                .filter(|path| {
+                    record
+                        .spec
+                        .frontmatter
+                        .asset
+                        .aliases
+                        .iter()
+                        .any(|alias| file_name(path) == *alias)
+                })
+                .cloned()
+                .collect::<Vec<_>>()
+        } else {
+            Vec::new()
+        };
         let candidates = if !exact.is_empty() { exact } else { aliases };
+        let candidates = if candidates.is_empty() {
+            files
+                .iter()
+                .filter(|path| {
+                    let name = file_name(path);
+                    let stem = Path::new(&name)
+                        .file_stem()
+                        .and_then(|value| value.to_str())
+                        .unwrap_or_default();
+                    stem == record.spec.frontmatter.id || properties_match(path, record)
+                })
+                .cloned()
+                .collect::<Vec<_>>()
+        } else {
+            candidates
+        };
         if candidates.len() > 1 {
+            let paths = candidates
+                .iter()
+                .map(|path| path.display().to_string())
+                .collect::<Vec<_>>()
+                .join(", ");
             anyhow::bail!(
-                "ambiguous match for {}: {} candidates",
+                "ambiguous match for {}: {} candidates ({paths})",
                 record.spec.frontmatter.asset.name,
                 candidates.len()
             )
         }
         if let Some(source) = candidates.into_iter().next() {
-            if fs::metadata(&source)
-                .with_context(|| format!("could not inspect source {}", source.display()))?
-                .len()
-                == 0
-            {
-                anyhow::bail!("validation failed for {}: file is empty", source.display())
+            let report = validators::validate_path(&record.extension, &source, &record.spec)?;
+            if !report.errors.is_empty() {
+                anyhow::bail!(
+                    "validation failed for {}: {}",
+                    source.display(),
+                    report.errors.join("; ")
+                )
             }
             let key = source.to_string_lossy().into_owned();
             if used.insert(key, source.clone()).is_some() {
@@ -163,7 +195,7 @@ fn make_plan(
             }
             matched.push(PlannedImport {
                 source,
-                destination: output_path(project, record),
+                destination: registry::output_path(project, &record.spec),
                 record: record.clone(),
             });
         }
@@ -178,16 +210,6 @@ fn make_plan(
         }
     }
     Ok(matched)
-}
-
-fn output_path(project: &Project, record: &AssetRecord) -> PathBuf {
-    let directory = &record.spec.frontmatter.output.directory;
-    let directory = if directory.is_absolute() {
-        directory.clone()
-    } else {
-        project.root().join(directory)
-    };
-    directory.join(&record.spec.frontmatter.output.filename)
 }
 
 fn import_plan(
@@ -252,7 +274,7 @@ fn import_plan(
         if move_files {
             for item in &plan {
                 let source_checksum = sha256_file(&item.source)?;
-                let destination_checksum = sha256_file(&output_path(project, &item.record))?;
+                let destination_checksum = sha256_file(&item.destination)?;
                 if source_checksum != destination_checksum {
                     anyhow::bail!(
                         "checksum verification failed before moving {}",
@@ -287,7 +309,7 @@ fn import_plan(
     Ok(())
 }
 
-fn preview(plan: &[PlannedImport], files: &[PathBuf]) {
+fn preview(plan: &[PlannedImport], files: &[PathBuf], conflicts: &[&PlannedImport]) {
     println!("matched: {}", plan.len());
     for item in plan {
         println!(
@@ -304,6 +326,35 @@ fn preview(plan: &[PlannedImport], files: &[PathBuf]) {
         "unmatched: {}",
         files.iter().filter(|file| !matched.contains(file)).count()
     );
+    if !conflicts.is_empty() {
+        println!("conflicts: {}", conflicts.len());
+        for item in conflicts {
+            println!("  {}", item.destination.display());
+        }
+    }
+}
+
+fn properties_match(path: &Path, record: &AssetRecord) -> bool {
+    let Some(requirements) = record.spec.frontmatter.requirements.as_ref() else {
+        return false;
+    };
+    let Some(width) = requirements
+        .get("width")
+        .and_then(serde_yaml::Value::as_u64)
+    else {
+        return false;
+    };
+    let Some(height) = requirements
+        .get("height")
+        .and_then(serde_yaml::Value::as_u64)
+    else {
+        return false;
+    };
+    image::image_dimensions(path)
+        .map(|(actual_width, actual_height)| {
+            u64::from(actual_width) == width && u64::from(actual_height) == height
+        })
+        .unwrap_or(false)
 }
 
 fn file_name(path: &Path) -> String {

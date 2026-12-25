@@ -51,7 +51,7 @@ fn list_json_and_remove_work_without_touching_output_files() {
         .success()
         .stdout(predicate::str::contains("\"name\": \"logo.png\""));
 
-    let spec = directory.path().join("assets/png/logo/prompt.png.ap");
+    let spec = directory.path().join(".ap/assets/png/logo/prompt.png.ap");
     let mut remove = Command::cargo_bin("ap").expect("binary");
     remove
         .current_dir(directory.path())

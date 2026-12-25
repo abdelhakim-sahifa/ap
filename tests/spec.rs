@@ -20,7 +20,7 @@ fn new_uses_configured_destination_and_persists_it() {
         .args(["new", "logo.png"]);
     command.assert().success();
 
-    let spec = directory.path().join("assets/png/logo/prompt.png.ap");
+    let spec = directory.path().join(".ap/assets/png/logo/prompt.png.ap");
     assert!(spec.is_file());
     let contents = fs::read_to_string(spec).expect("spec");
     assert!(contents.contains("filename: logo.png"));

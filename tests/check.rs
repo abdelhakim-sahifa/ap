@@ -17,8 +17,9 @@ fn init_and_new(directory: &std::path::Path, filename: &str) {
 fn check_accepts_valid_json_output() {
     let project = tempdir().expect("project tempdir");
     init_and_new(project.path(), "data.json");
+    fs::create_dir_all(project.path().join("assets/json")).expect("JSON directory");
     fs::write(
-        project.path().join("assets/json/data/data.json"),
+        project.path().join("assets/json/data.json"),
         br#"{"ready":true}"#,
     )
     .expect("JSON output");
@@ -35,11 +36,8 @@ fn check_accepts_valid_json_output() {
 fn check_rejects_invalid_json_output() {
     let project = tempdir().expect("project tempdir");
     init_and_new(project.path(), "data.json");
-    fs::write(
-        project.path().join("assets/json/data/data.json"),
-        b"not json",
-    )
-    .expect("JSON output");
+    fs::create_dir_all(project.path().join("assets/json")).expect("JSON directory");
+    fs::write(project.path().join("assets/json/data.json"), b"not json").expect("JSON output");
 
     let mut check = Command::cargo_bin("ap").expect("binary");
     check.current_dir(project.path()).arg("check");
@@ -53,8 +51,9 @@ fn check_rejects_invalid_json_output() {
 fn check_accepts_well_formed_svg() {
     let project = tempdir().expect("project tempdir");
     init_and_new(project.path(), "mark.svg");
+    fs::create_dir_all(project.path().join("assets/svg")).expect("SVG directory");
     fs::write(
-        project.path().join("assets/svg/mark/mark.svg"),
+        project.path().join("assets/svg/mark.svg"),
         br#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"></svg>"#,
     )
     .expect("SVG output");
