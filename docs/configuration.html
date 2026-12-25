@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Configuration · AssetPrompt</title><link rel="stylesheet" href="style.css"></head>
+<body><header><div class="bar"><a class="brand" href="index.html"><img class="brand-mark" src="../ap.svg" alt="">AssetPrompt</a><nav aria-label="Documentation"><a href="commands.html">Commands</a><a href="spec-format.html">Spec format</a><a href="configuration.html">Configuration</a><a href="collection.html">Collection</a><a href="agents.html">Agents</a><a href="variants.html">Variants</a></nav></div></header>
+<main><article><h1>Configuration</h1><p>Configuration lives at <code>.ap/config.yaml</code>. Every project has its own settings; there is no global configuration.</p>
+<pre>version: 1
+project:
+  name: my-project
+collection:
+  source: null
+  mode: copy
+  recursive: true
+  overwrite: ask
+destinations:
+  root: assets
+  map:
+    png: images
+    svg: images
+    mp3: audio
+groups:
+  images: [png, jpg, jpeg, webp]
+matching:
+  exact_filename: true
+  aliases: true
+  ai_assisted: false
+output:
+  show_preview: true</pre>
+<h2>Fields</h2><table><thead><tr><th>Field</th><th>Values and behavior</th></tr></thead><tbody>
+<tr><td><code>collection.source</code></td><td>Default source directory. Set it with <code>ap source set</code>.</td></tr>
+<tr><td><code>collection.mode</code></td><td><code>copy</code> or <code>move</code>. Copy is the default.</td></tr>
+<tr><td><code>collection.recursive</code></td><td>Scan nested source directories when true.</td></tr>
+<tr><td><code>collection.overwrite</code></td><td><code>false</code>, <code>ask</code>, or <code>true</code>. CLI flags take precedence.</td></tr>
+<tr><td><code>destinations.root</code></td><td>Base folder for collected outputs.</td></tr>
+<tr><td><code>destinations.map</code></td><td>Maps an extension or group to a subfolder. <code>none</code> stores directly under the root.</td></tr>
+<tr><td><code>groups</code></td><td>User-defined extension sets. An extension can belong to only one group.</td></tr>
+<tr><td><code>matching.ai_assisted</code></td><td>Must remain false in v1. Matching is deterministic.</td></tr>
+</tbody></table>
+<p>Precedence is CLI flag, then project config, then built-in default. Existing specs keep their resolved output directory when config changes later.</p>
+</article></main><footer>Configuration is hand-editable YAML.</footer></body></html>

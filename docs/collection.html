@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Collection · AssetPrompt</title><link rel="stylesheet" href="style.css"></head>
+<body><header><div class="bar"><a class="brand" href="index.html"><img class="brand-mark" src="../ap.svg" alt="">AssetPrompt</a><nav aria-label="Documentation"><a href="commands.html">Commands</a><a href="spec-format.html">Spec format</a><a href="configuration.html">Configuration</a><a href="collection.html">Collection</a><a href="agents.html">Agents</a><a href="variants.html">Variants</a></nav></div></header>
+<main><article><h1>Collection</h1><p>Collection moves generated files from a source directory into registered destinations. It is deterministic and previews the plan before importing.</p>
+<h2>Pipeline</h2><ol><li>Scan the configured or overridden source.</li><li>Ignore <code>.crdownload</code>, <code>.part</code>, and <code>.tmp</code> files.</li><li>Match exact output filenames, then registered aliases.</li><li>Reject ambiguous matches and duplicate destinations.</li><li>Stage copies in the destination directory and verify SHA-256 checksums.</li><li>Rename staged files into place and record <code>.ap/manifest.yaml</code>.</li><li>In move mode, remove sources only after destination verification.</li></ol>
+<h2>Safe preview</h2><pre>ap collect -p downloads --dry-run</pre><p>Dry-run prints matched and unmatched files and leaves both source and project unchanged.</p>
+<h2>Conflicts</h2><p>Existing destinations are rejected by <code>false</code>. With <code>ask</code>, an interactive confirmation is required; non-interactive execution fails unless <code>--yes</code> is supplied. <code>true</code> permits replacement.</p>
+<h2>Manifest</h2><p>Each imported asset records its ID, spec path, output path, collection date, SHA-256, validation result, and spec version. Status is <code>pending</code> when no output exists, <code>collected</code> when its checksum matches, and <code>changed</code> when it differs.</p>
+<h2>Unmatched files</h2><p>Unmatched files are reported and left untouched. AssetPrompt never guesses a match based on an ambiguous candidate.</p>
+</article></main><footer>Collection does not call external services.</footer></body></html>

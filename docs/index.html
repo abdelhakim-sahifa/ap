@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AssetPrompt</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><div class="bar"><a class="brand" href="index.html"><img class="brand-mark" src="../ap.svg" alt="">AssetPrompt</a><nav aria-label="Documentation">
+  <a href="commands.html">Commands</a><a href="spec-format.html">Spec format</a><a href="configuration.html">Configuration</a><a href="collection.html">Collection</a><a href="agents.html">Agents</a><a href="variants.html">Variants</a>
+</nav></div></header>
+<main><article>
+<h1>AssetPrompt</h1>
+<p>AssetPrompt is a local-first convention and CLI for describing assets in editable spec files, collecting generated files, validating them, and recording their checksums.</p>
+<p class="note">AssetPrompt never generates assets, calls a provider, connects to the network, or sends telemetry.</p>
+<h2>Quick start</h2>
+<pre>ap init --yes
+ap new logo.svg
+ap source set ./downloads
+ap collect --dry-run
+ap collect --yes
+ap check
+ap status</pre>
+<h2>Project layout</h2>
+<pre>project/
+  .ap/
+    config.yaml
+    context.md
+    AGENT_INSTRUCTIONS.md
+    manifest.yaml
+    cache/
+  assets/
+    svg/logo/prompt.svg.ap</pre>
+<h2>Documentation</h2>
+<p>Read <a href="commands.html">Commands</a> for syntax and exit codes, <a href="spec-format.html">Spec format</a> for frontmatter and templates, and <a href="collection.html">Collection</a> for matching and safety behavior.</p>
+<h2>Installation</h2>
+<pre>curl -fsSL https://raw.githubusercontent.com/abdelhakim-sahifa/ap/main/install.sh | sh</pre>
+<p>On Windows PowerShell:</p>
+<pre>irm https://raw.githubusercontent.com/abdelhakim-sahifa/ap/main/install.ps1 | iex</pre>
+<h2>End-to-end example</h2>
+<pre>ap init --name studio --yes
+mkdir downloads
+ap source set downloads
+ap new onboarding.json
+copy downloads\onboarding.json assets\json\onboarding\onboarding.json
+ap check
+ap status</pre>
+<p>When the file is produced outside the project, use <code>ap collect</code> instead of copying it manually.</p>
+</article></main>
+<footer>AssetPrompt is offline by design. The CLI uses the MIT license.</footer>
+</body></html>

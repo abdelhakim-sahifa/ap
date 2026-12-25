@@ -1,0 +1,8 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Variants · AssetPrompt</title><link rel="stylesheet" href="style.css"></head>
+<body><header><div class="bar"><a class="brand" href="index.html"><img class="brand-mark" src="../ap.svg" alt="">AssetPrompt</a><nav aria-label="Documentation"><a href="commands.html">Commands</a><a href="spec-format.html">Spec format</a><a href="configuration.html">Configuration</a><a href="collection.html">Collection</a><a href="agents.html">Agents</a><a href="variants.html">Variants</a></nav></div></header>
+<main><article><h1>Variants</h1><p>Variants are reserved for a future release. The v1 parser preserves the extends field and a future variant name, but collection does not apply inheritance yet.</p>
+<h2>Planned design</h2><ol><li>A child Spec references a parent with extends.</li><li>The child overrides selected fields and has its own output filename using the pattern name-variant.ext.</li><li>The registry flattens each variant into an ordinary asset record after loading.</li><li>Collector, matcher, validators, and status logic remain unaware of the inheritance step.</li><li>ap check rejects two variants that produce the same output filename.</li><li>ap list displays variants indented under their parent.</li></ol>
+<h2>Why flatten</h2><p>Flattening keeps the operational parts of AssetPrompt simple. They receive complete ordinary asset records and do not need special branches for inherited fields.</p>
+</article></main><footer>Variant behavior is documented design, not an active v1 feature.</footer></body></html>

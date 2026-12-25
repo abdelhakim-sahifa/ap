@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Agents · AssetPrompt</title><link rel="stylesheet" href="style.css"></head>
+<body><header><div class="bar"><a class="brand" href="index.html"><img class="brand-mark" src="../ap.svg" alt="">AssetPrompt</a><nav aria-label="Documentation"><a href="commands.html">Commands</a><a href="spec-format.html">Spec format</a><a href="configuration.html">Configuration</a><a href="collection.html">Collection</a><a href="agents.html">Agents</a><a href="variants.html">Variants</a></nav></div></header>
+<main><article><h1>Using AssetPrompt with coding agents</h1>
+<p>Agents should write precise Specs and leave generation to a human or external tool. A good workflow keeps the request, output name, destination, and validation constraints explicit.</p>
+<h2>Recommended workflow</h2><ol><li>Run <code>ap instructions --with-context</code> to read project-specific guidance.</li><li>Run <code>ap new filename</code> and fill in the Markdown sections.</li><li>Keep the generated filename equal to the spec output filename.</li><li>Ask the generator or human to place the result in the configured source directory.</li><li>Run <code>ap collect --dry-run</code> and inspect the plan.</li><li>Run <code>ap collect --yes</code>, then <code>ap check</code>.</li><li>Use <code>ap status</code> in a review or CI step.</li></ol>
+<h2>Agent rules</h2><ul><li>Do not invent a provider or call a network through AssetPrompt.</li><li>Use aliases only for legitimate alternative filenames.</li><li>Never change a Spec ID after creation.</li><li>Do not use status terms such as missing or generated; use pending, collected, invalid, and changed.</li><li>Inspect dry-run output before permitting overwrite or move behavior.</li></ul>
+<h2>Example</h2><pre>ap new onboarding.png
+# Fill the visual sections in assets/png/onboarding/prompt.png.ap
+ap collect -p ./downloads --dry-run
+ap collect -p ./downloads --yes
+ap check</pre>
+</article></main><footer>Agents create specifications; they do not generate assets.</footer></body></html>

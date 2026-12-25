@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Spec format · AssetPrompt</title><link rel="stylesheet" href="style.css"></head>
+<body><header><div class="bar"><a class="brand" href="index.html"><img class="brand-mark" src="../ap.svg" alt="">AssetPrompt</a><nav aria-label="Documentation"><a href="commands.html">Commands</a><a href="spec-format.html">Spec format</a><a href="configuration.html">Configuration</a><a href="collection.html">Collection</a><a href="agents.html">Agents</a><a href="variants.html">Variants</a></nav></div></header>
+<main><article><h1>Spec format</h1><p>A Spec is a file named <code>prompt.&lt;ext&gt;.ap</code> containing YAML frontmatter and a Markdown body. It is plain UTF-8 and remains readable without AssetPrompt.</p>
+<h2>Common frontmatter</h2>
+<pre>---
+ap_version: 1
+id: ast_8f21c4
+asset:
+  name: onboarding.png
+  aliases: []
+output:
+  directory: assets/png/onboarding
+  filename: onboarding.png
+tags: []
+extends: null
+requirements: null
+---
+
+## Purpose
+
+## Constraints</pre>
+<p>The ID is created once and must not change. Aliases are filename matching values only. The output directory is resolved when the spec is created.</p>
+<h2>Image template</h2><p>Extensions: <code>png</code>, <code>jpg</code>, <code>jpeg</code>, <code>webp</code>, and <code>svg</code>.</p><pre>## Purpose
+
+## Visual Description
+
+## Art Direction
+
+## Composition
+
+## Constraints</pre>
+<h2>Audio template</h2><p>Extensions: <code>mp3</code> and <code>wav</code>.</p><pre>## Purpose
+
+## Sound Description
+
+## Mood
+
+## Constraints</pre>
+<h2>Generic template</h2><p>Used for <code>pdf</code>, <code>json</code>, <code>txt</code>, and other extensions.</p><pre>## Purpose
+
+## Requirements
+
+## Constraints</pre>
+<h2>Requirements</h2><table><thead><tr><th>Extensions</th><th>Supported values</th></tr></thead><tbody>
+<tr><td>PNG, JPG, JPEG, WEBP</td><td><code>width</code>, <code>height</code>, <code>transparency</code>; validation dimensions can be <code>exact</code>, <code>min</code>, or <code>none</code>.</td></tr>
+<tr><td>SVG</td><td><code>viewbox</code> and <code>max_size_kb</code>.</td></tr>
+<tr><td>WAV, MP3</td><td><code>duration_seconds</code>, <code>sample_rate</code>, and <code>channels</code>.</td></tr>
+<tr><td>PDF</td><td><code>pages.min</code> and <code>pages.max</code>.</td></tr>
+<tr><td>JSON</td><td>JSON syntax is validated; a schema path is reserved for schema validation.</td></tr>
+<tr><td>TXT</td><td><code>max_size_kb</code> and UTF-8 validation.</td></tr>
+<tr><td>Other</td><td>Regular-file existence and non-empty content.</td></tr>
+</tbody></table>
+</article></main><footer>Spec files are intentionally editable text.</footer></body></html>

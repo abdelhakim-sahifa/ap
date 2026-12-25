@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Commands · AssetPrompt</title><link rel="stylesheet" href="style.css"></head>
+<body><header><div class="bar"><a class="brand" href="index.html"><img class="brand-mark" src="../ap.svg" alt="">AssetPrompt</a><nav aria-label="Documentation"><a href="commands.html">Commands</a><a href="spec-format.html">Spec format</a><a href="configuration.html">Configuration</a><a href="collection.html">Collection</a><a href="agents.html">Agents</a><a href="variants.html">Variants</a></nav></div></header>
+<main><article><h1>Commands</h1><p>Global flags are <code>--help</code>, <code>--version</code>, <code>--verbose</code>, <code>--quiet</code>, and <code>--no-color</code>. Successful commands exit 0. Validation and check failures exit 1. Invalid usage exits 2.</p>
+<h2>Project and specs</h2>
+<table><thead><tr><th>Command</th><th>Flags and defaults</th><th>Example</th></tr></thead><tbody>
+<tr><td><code>ap init</code></td><td><code>--name</code>, <code>--force</code>, <code>--yes</code>, <code>--destination-root assets</code>. Creates missing scaffolding.</td><td><code>ap init --name demo --yes</code></td></tr>
+<tr><td><code>ap new filename</code></td><td><code>--in DIR</code> or <code>-p ABS_DIR</code>; otherwise resolves from config.</td><td><code>ap new logo.svg</code></td></tr>
+<tr><td><code>ap add filename</code></td><td>Requires <code>--in DIR</code> or <code>-p ABS_DIR</code>. Registers an explicit destination.</td><td><code>ap add voice.wav --in assets/wav/voice</code></td></tr>
+<tr><td><code>ap show filename</code></td><td>Prints the complete spec.</td><td><code>ap show logo.svg</code></td></tr>
+<tr><td><code>ap remove filename</code></td><td><code>--yes</code> required. Removes only the registration, never the collected output.</td><td><code>ap remove logo.svg --yes</code></td></tr>
+</tbody></table>
+<h2>Registry</h2>
+<table><thead><tr><th>Command</th><th>Flags and defaults</th><th>Example</th></tr></thead><tbody>
+<tr><td><code>ap list</code></td><td><code>--type EXT</code>, <code>--group NAME</code>, <code>--pending</code>, <code>--collected</code>, <code>--json</code>.</td><td><code>ap list --type png --json</code></td></tr>
+<tr><td><code>ap status</code></td><td>No flags. Prints counts and one line per asset.</td><td><code>ap status</code></td></tr>
+<tr><td><code>ap check</code></td><td>No flags. Validates config, specs, destinations, outputs, duplicates, and file content.</td><td><code>ap check</code></td></tr>
+</tbody></table>
+<h2>Source and collection</h2>
+<table><thead><tr><th>Command</th><th>Flags and defaults</th><th>Example</th></tr></thead><tbody>
+<tr><td><code>ap source</code></td><td>Prints the configured source, if any.</td><td><code>ap source</code></td></tr>
+<tr><td><code>ap source set PATH</code></td><td>Stores an absolute or project-relative source directory.</td><td><code>ap source set downloads</code></td></tr>
+<tr><td><code>ap source reset</code></td><td>Clears the configured source.</td><td><code>ap source reset</code></td></tr>
+<tr><td><code>ap collect</code></td><td><code>-p PATH</code> overrides source; <code>--dry-run</code>; <code>--overwrite[=false|ask|true]</code>; <code>--move</code>; <code>--yes</code>.</td><td><code>ap collect -p downloads --dry-run</code></td></tr>
+<tr><td><code>ap instructions</code></td><td><code>--with-context</code> also prints <code>context.md</code>.</td><td><code>ap instructions --with-context</code></td></tr>
+</tbody></table>
+<h2>Exit codes</h2>
+<table><thead><tr><th>Code</th><th>Meaning</th></tr></thead><tbody><tr><td>0</td><td>Command completed successfully.</td></tr><tr><td>1</td><td>Validation, check, conflict, or operational failure.</td></tr><tr><td>2</td><td>CLI usage error, such as an unknown flag or missing argument.</td></tr></tbody></table>
+</article></main><footer>AssetPrompt command reference.</footer></body></html>
